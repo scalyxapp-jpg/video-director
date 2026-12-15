@@ -5,6 +5,7 @@ import { composeArgs, durationOf, sourceOrder, userPrompt } from "../agent.ts";
 test("the naive render uses -shortest and the fixed one pads to full length", () => {
   const naive = composeArgs(3, { padded: false });
   assert.ok(naive.includes("-shortest"));
+  assert.ok(!naive.includes("-loop"));
   assert.ok(!naive.includes("apad"));
   assert.ok(!naive.includes("-t"));
 

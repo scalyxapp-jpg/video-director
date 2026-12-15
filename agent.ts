@@ -82,10 +82,10 @@ export function composeArgs(count, { padded }) {
     { length: count },
     (_, index) => `[${count + index}:a]`,
   ).join("");
+  // zoompan's `d` produces the whole shot from one still; no -loop option is
+  // needed (and the hosted FFmpeg build does not accept it).
   const inputs = [
     ...Array.from({ length: count }, (_, index) => [
-      "-loop",
-      "1",
       "-i",
       `input${index}`,
     ]).flat(),
