@@ -129,6 +129,35 @@ export function durationOf(result) {
   return match ? Number(match[1]) : null;
 }
 
+/** The gateway expects a terminal Responses object, not a bare JSON body. */
+function asResponses(payload) {
+  const text = JSON.stringify(payload);
+  const id = crypto.randomUUID();
+  return {
+    id: `resp_${id}`,
+    object: "response",
+    created_at: Math.floor(Date.now() / 1000),
+    status: "completed",
+    model: "community/scalyxapp-jpg/video-director",
+    output: [
+      {
+        id: `msg_${id}`,
+        type: "message",
+        role: "assistant",
+        status: "completed",
+        content: [{ type: "output_text", text, annotations: [] }],
+      },
+    ],
+    usage: {
+      input_tokens: 0,
+      input_tokens_details: { cached_tokens: 0 },
+      output_tokens: 1,
+      output_tokens_details: { reasoning_tokens: 0 },
+      total_tokens: 1,
+    },
+  };
+}
+
 export default async function ({ pollinations, mcp, request }) {
   const body = await request.json();
   const prompt = userPrompt(body);
@@ -172,15 +201,16 @@ export default async function ({ pollinations, mcp, request }) {
   }
 
   const naive = composeArgs(shots.length, { padded: false });
-  const first = urlOf(
-    await mcp("ffmpeg", "runFfmpeg", {
-      sources,
-      args: naive,
-      outputExtension: "mp4",
-    }),
-  );
-  const probe = await mcp("ffmpeg", "probeMedia", { source: first });
-  const actual = durationOf(probe);
+  const firstResult = await mcp("ffmpeg", "runFfmpeg", {
+    sources,
+    args: naive,
+    outputExtension: "mp4",
+  });
+  const firstText = textOf(firstResult).slice(0, 800);
+  const first = urlOf(firstResult);
+  const actual = first
+    ? durationOf(await mcp("ffmpeg", "probeMedia", { source: first }))
+    : null;
   const expected = shots.length * SECONDS_PER_SHOT;
 
   let videoUrl = first;
@@ -202,37 +232,51 @@ export default async function ({ pollinations, mcp, request }) {
     );
   }
 
-  const frame = urlOf(
-    await mcp("ffmpeg", "runFfmpeg", {
-      sources: [videoUrl],
-      args: ["-ss", "2", "-i", "input0", "-frames:v", "1"],
-      outputExtension: "png",
-    }),
-  );
-  const check = textOf(
-    await mcp("pollinations", "generateText", {
-      model: CHECK_MODEL,
-      messages: [
-        {
-          role: "system",
-          content:
-            "Inspect one video frame. Answer CHECK_OK if it is a clear 16:9 still with a visible subject and no black screen. Otherwise answer CHECK_FAIL and one short reason.",
-        },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Inspect this frame." },
+  let frame = null;
+  let check = "";
+  if (videoUrl) {
+    frame = urlOf(
+      await mcp("ffmpeg", "runFfmpeg", {
+        sources: [videoUrl],
+        args: ["-ss", "2", "-i", "input0", "-frames:v", "1"],
+        outputExtension: "png",
+      }),
+    );
+    if (frame)
+      check = textOf(
+        await mcp("pollinations", "generateText", {
+          model: CHECK_MODEL,
+          messages: [
             {
-              type: "image_url",
-              image_url: { url: frame, detail: "high" },
+              role: "system",
+              content:
+                "Inspect one video frame. Answer CHECK_OK if it is a clear 16:9 still with a visible subject and no black screen. Otherwise answer CHECK_FAIL and one short reason.",
+            },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Inspect this frame." },
+                {
+                  type: "image_url",
+                  image_url: { url: frame, detail: "high" },
+                },
+              ],
             },
           ],
-        },
-      ],
-      max_tokens: 80,
-      reasoning_effort: "low",
-    }),
-  ).trim();
+          max_tokens: 80,
+          reasoning_effort: "low",
+        }),
+      ).trim();
+  }
+
+  if (!first) {
+    problems.push({
+      stage: "render",
+      found: firstText || "FFmpeg returned no video URL.",
+      fix: "Retry the render with fewer shots or shorter clips.",
+      resolved: false,
+    });
+  }
 
   if (/CHECK_FAIL/i.test(check)) {
     problems.push({
@@ -243,22 +287,25 @@ export default async function ({ pollinations, mcp, request }) {
     });
   }
 
-  return Response.json({
-    title: plan.title || prompt.slice(0, 60),
-    prompt,
-    videoUrl,
-    shots: usedShots,
-    code: {
-      ffmpeg: code,
-      models: [PLAN_MODEL, IMAGE_MODEL, VOICE_MODEL, CHECK_MODEL],
-    },
-    checks: {
-      duration: { expected, actual, finalUrl: videoUrl },
-      frame,
-      vision: check,
-    },
-    problems,
-    optionalClips:
-      "Paid-only video models are available through generateVideo; this default run used quest-credit images and narration only.",
-  });
+  return Response.json(
+    asResponses({
+      title: plan.title || prompt.slice(0, 60),
+      prompt,
+      videoUrl,
+      shots: usedShots,
+      code: {
+        ffmpeg: code,
+        models: [PLAN_MODEL, IMAGE_MODEL, VOICE_MODEL, CHECK_MODEL],
+      },
+      checks: {
+        duration: { expected, actual, finalUrl: videoUrl },
+        frame,
+        vision: check,
+      },
+      problems,
+      diagnostics: { firstRender: firstText },
+      optionalClips:
+        "Paid-only video models are available through generateVideo; this default run used quest-credit images and narration only.",
+    }),
+  );
 }
