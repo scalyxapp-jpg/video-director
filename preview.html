@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Video Director — two finished films</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://media.pollinations.ai" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #101726;
+        color: #eef3ff;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+      }
+      h1 {
+        margin: 0;
+        font-size: 2.2rem;
+        letter-spacing: -0.02em;
+      }
+      p.lede {
+        color: #a8b6d0;
+        max-width: 46rem;
+      }
+      .badge {
+        width: 150px;
+        height: auto;
+        object-fit: contain;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-top: 18px;
+      }
+      article {
+        background: #182136;
+        border: 1px solid #2d3b58;
+        border-radius: 14px;
+        padding: 14px;
+      }
+      img {
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 10px;
+        display: block;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 10px 0 4px;
+      }
+      code,
+      .muted {
+        color: #a8b6d0;
+        font-size: 0.78rem;
+      }
+      .ok {
+        color: #9fe6c4;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Video Director</h1>
+          <p class="lede">
+            One prompt in, one finished MP4 out: planned shots, Pollinations
+            stills and narration, code-based FFmpeg edits, a duration check and
+            a visual check with a self-correction when the first render is cut
+            short.
+          </p>
+        </div>
+        <img
+          class="badge"
+          src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg"
+          alt="Made with pollinations.ai"
+        />
+      </header>
+      <div class="grid">
+        <article>
+          <img
+            src="https://media.pollinations.ai/fbc32bda-cf09-4242-a3d1-ee7cb4dc8f83"
+            alt="Frame from The Lighthouse Vigil"
+          />
+          <h2>1 · “a lighthouse keeping watch through a storm”</h2>
+          <p class="muted">
+            Three shots · 15.0 s · CHECK_OK · first render 12.1 s, fixed with
+            <code>apad</code> + <code>-t 15</code>
+          </p>
+        </article>
+        <article>
+          <img
+            src="https://media.pollinations.ai/6ddd17a4-1956-4656-bc37-56be7902b01a"
+            alt="Frame from The Little Bakery Wakes"
+          />
+          <h2>2 · “a tiny bakery waking up before the town”</h2>
+          <p class="muted">
+            Three shots · 15.0 s · CHECK_OK · first render 11.3 s, fixed with
+            <code>apad</code> + <code>-t 15</code>
+          </p>
+        </article>
+      </div>
+      <p class="ok">
+        Both runs used quest-credit images and narration; no paid generation.
+      </p>
+    </main>
+  </body>
+</html>

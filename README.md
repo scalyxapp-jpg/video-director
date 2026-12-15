@@ -38,6 +38,15 @@ The hosted agent calls the hosted `pollinations`, `ffmpeg` and `visuals` MCP ser
 
 Default models: `z-ai/glm-5.3-flash` (plan), `tongyi-mai/z-image-turbo` (images), `microsoft/mai-voice-2.1` (narration), `openai/gpt-5.4-nano` (visual check). All are listed as non-paid. Generated video clips and music are optional, paid-only extras and are not used by default.
 
+## Two finished runs
+
+| Prompt                                       | MP4                                                                | Checks                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `a lighthouse keeping watch through a storm` | https://media.pollinations.ai/30521161-9f73-4e98-a4e7-7d521118d8b0 | 15.0 s, `CHECK_OK`; first render 12.1 s → fixed with `apad` + `-t 15` |
+| `a tiny bakery waking up before the town`    | https://media.pollinations.ai/1bba3377-8049-43b0-8caf-4f9c2121b6bf | 15.0 s, `CHECK_OK`; first render 11.3 s → fixed with `apad` + `-t 15` |
+
+Both runs had three shots, generated stills and narration, and code-based FFmpeg edits. Together they cost about 0.038 Pollen of quest credit (67.173 → 67.136); no paid generation was used. `preview.html` shows both result frames; `screenshot.png` is its 1280x720 capture.
+
 ## Tests
 
 ```bash
