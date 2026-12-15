@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { composeArgs, durationOf, userPrompt } from "../agent.ts";
+import { composeArgs, durationOf, sourceOrder, userPrompt } from "../agent.ts";
 
 test("the naive render uses -shortest and the fixed one pads to full length", () => {
   const naive = composeArgs(3, { padded: false });
@@ -29,6 +29,15 @@ test("prompt extraction reads Responses input and chat messages", () => {
     "a quiet harbour",
   );
   assert.equal(userPrompt({ messages: [{ role: "user", content: "one shot" }] }), "one shot");
+});
+
+test("FFmpeg sources list every still before every narration", () => {
+  assert.deepEqual(sourceOrder(["img0", "img1"], ["aud0", "aud1"]), [
+    "img0",
+    "img1",
+    "aud0",
+    "aud1",
+  ]);
 });
 
 test("duration probe reads the reported stream duration", () => {

@@ -123,6 +123,10 @@ export function composeArgs(count, { padded }) {
   return args;
 }
 
+export function sourceOrder(images, narrations) {
+  return [...images, ...narrations];
+}
+
 export function durationOf(result) {
   const text = textOf(result);
   const match = text.match(/"duration"\s*:\s*"?([0-9.]+)/);
@@ -171,7 +175,8 @@ export default async function ({ pollinations, mcp, request }) {
   const shots = Array.isArray(plan.shots) ? plan.shots.slice(0, 3) : [];
   if (!shots.length) throw new Error("The plan contained no shots.");
 
-  const sources = [];
+  const images = [];
+  const narrations = [];
   const usedShots = [];
   const problems = [];
 
@@ -193,13 +198,17 @@ export default async function ({ pollinations, mcp, request }) {
     );
     if (!image || !narration)
       throw new Error(`Shot ${index + 1} did not return both media URLs.`);
-    sources.push(image, narration);
+    images.push(image);
+    narrations.push(narration);
     usedShots.push({
       imagePrompt: shot.imagePrompt,
       narration: shot.narration,
     });
   }
 
+  // All stills first, then all narrations: the filter graph uses input0..N-1
+  // for images and inputN.. for audio.
+  const sources = sourceOrder(images, narrations);
   const naive = composeArgs(shots.length, { padded: false });
   const firstResult = await mcp("ffmpeg", "runFfmpeg", {
     sources,
